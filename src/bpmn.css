@@ -1,0 +1,32 @@
+﻿.pop-proc { display: flex; flex-direction: column; gap: 12px; }
+.pop-passos { align-self: flex-start; }
+.pop-nav { display: flex; justify-content: flex-end; }
+.pop-ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.pop-ficha > div { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 13px; line-height: 1.45; }
+.pop-ficha b { display: block; font-size: 11px; color: var(--accent-text, var(--accent)); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+.pop-etapas { list-style: none; margin: 0; padding: 0; counter-reset: et; display: flex; flex-direction: column; }
+.pop-etapas li { counter-increment: et; position: relative; padding: 10px 0 10px 42px; border-bottom: 1px solid var(--line); }
+.pop-etapas li::before { content: counter(et); position: absolute; left: 0; top: 10px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--on-brand); font-weight: 800; font-size: 13px; }
+.pop-etapas li > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pop-etapas b { font-size: 14px; }
+.pop-etapas p { margin: 3px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+.bp-legenda { margin: 0; }
+
+/* fluxograma BPMN */
+.bp-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); -webkit-overflow-scrolling: touch; }
+.bp { display: block; width: 100%; min-width: var(--bp-min); height: auto; }
+.bp text { font: 500 11px var(--font); fill: var(--ink); text-anchor: middle; }
+.bp .bp-ln { font: 700 10.5px var(--font); fill: var(--sb-ink); letter-spacing: 0.08em; }
+.bp .bp-rot { font-size: 10.5px; fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.bp .bp-rot.forte { font-weight: 800; fill: var(--accent-text, var(--accent)); }
+.bp-raia { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1; }
+.bp-raia.par { fill: var(--surface-2); }
+.bp-raia-nome { fill: var(--sb-2); stroke: var(--line-strong); stroke-width: 1; }
+.bp-tarefa { fill: var(--surface); stroke: var(--sb-2); stroke-width: 1.4; }
+.bp-gw { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.4; }
+.bp-x { stroke: var(--accent); stroke-width: 2.2; fill: none; }
+.bp-inicio { fill: var(--surface); stroke: var(--good); stroke-width: 2; }
+.bp-fim { fill: var(--surface); stroke: var(--bad); stroke-width: 4; }
+.bp-fluxo { fill: none; stroke: var(--ink-2); stroke-width: 1.5; }
+.bp-seta { fill: var(--ink-2); }
+

@@ -1,0 +1,20 @@
+{
+  "name": "hub-praso",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build --base=/hub-praso/",
+    "dev": "vite",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "three": "^0.185.0",
+    "lucide-react": "^0.555.0"
+  },
+  "devDependencies": {
+    "vite": "^8.0.0",
+    "prettier": "^3.6.0"
+  }
+}
