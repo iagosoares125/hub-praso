@@ -1,6 +1,6 @@
 import { Moon, Sun, Wrench, Activity, Copy, ArrowRight } from "lucide-react";
 
-import React, { useState, useEffect, lazy, Suspense } from "react";
+import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
@@ -26,7 +26,8 @@ import logo from "../praso.svg";
 import "./style.css";
 import "./bpmn.css";
 import "./hub.css";
-const Library = lazy(() => import("./views/tools/Biblioteca"));
+import "./app.css";
+import Library from "./views/tools/Biblioteca";
 const pages = [
   ["inicio", "Visão geral", LayoutDashboard],
   ["demanda", "Previsão de demanda", ChartNoAxesCombined],
@@ -98,7 +99,7 @@ function Graph({ rows }) {
         Plano
       </div>
       <svg
-        viewBox="0 0 650 250"
+        viewBox="-22 0 672 250"
         role="img"
         aria-label="Histórico de pedidos e projeção semanal"
       >
@@ -263,16 +264,43 @@ function exportRows(rows, describe = (r) => r.reason) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
+  const [selected, select] = useState(null);
   const rows = base
     .filter((r) => Object.entries(filters).every(([k, v]) => !v || r[k] === v))
     .map((r) => plan(r, adjust[r.id]));
+  const dem = page === 1,
+    buy = page === 3;
+  const columns = [
+    "Produto / Hub",
+    ...(dem
+      ? ["MM4 S51", "Pedidos S51", "Erro¹", "MM4 S52", "Ajuste %", "Plano S52"]
+      : buy
+        ? [
+            "Custo/un.",
+            "Prazo",
+            "Saldo",
+            "Proposta",
+            "Sugestão",
+            "Antecipar",
+            "Caixa",
+            "Diferença",
+            "Ação",
+          ]
+        : [
+            "Pedidos",
+            "Entregues",
+            "Fill rate",
+            "Saldo",
+            "DDE",
+            "Excesso",
+            "Causa simulada",
+          ]),
+  ];
   const worst = [...rows].sort(
     (a, b) => Math.abs(b.error) - Math.abs(a.error),
   )[0];
   const [expanded, expand] = useState(false);
-  const s = stats(rows),
-    dem = page === 1,
-    buy = page === 3;
+  const s = stats(rows);
   const over = rows.filter((r) => r.excess);
   const metrics = [
     [
@@ -315,7 +343,7 @@ function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
         {expanded
           ? "Ocultar filtros"
           : Object.values(filters).filter(Boolean).join(" · ") ||
-            "Filtrar por hub, produto e responsável"}
+            "Filtrar posições"}
       </button>
       <div className={"filters " + (expanded ? "expanded" : "")}>
         <SlidersHorizontal size={18} />
@@ -466,54 +494,27 @@ function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
                   ][page]
                 }
               </h2>
-              <small>{rows.length} posições · SKU × hub</small>
+              <small>
+                {rows.length} {rows.length === 1 ? "posição" : "posições"}
+              </small>
             </div>
-            <div className="scroll">
+            <div className="scroll positions">
               <table>
                 <thead>
                   <tr>
-                    {[
-                      "Produto / Hub",
-                      ...(dem
-                        ? [
-                            "MM4 S51",
-                            "Pedidos S51",
-                            "Erro¹",
-                            "MM4 S52",
-                            "Ajuste %",
-                            "Plano S52",
-                          ]
-                        : buy
-                          ? [
-                              "Custo/un.",
-                              "Prazo",
-                              "Saldo",
-                              "Proposta",
-                              "Sugestão",
-                              "Antecipar",
-                              "Caixa",
-                              "Diferença",
-                              "Ação",
-                            ]
-                          : [
-                              "Pedidos",
-                              "Entregues",
-                              "Fill rate",
-                              "Saldo",
-                              "DDE",
-                              "Excesso",
-                              "Causa simulada",
-                            ]),
-                    ].map((x) => (
+                    {columns.map((x) => (
                       <th key={x}>{x}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
                   {[...rows]
-                    .sort(
-                      (a, b) =>
-                        b.gap - a.gap || b.excess - a.excess || b.miss - a.miss,
+                    .sort((a, b) =>
+                      dem
+                        ? Math.abs(b.error) - Math.abs(a.error)
+                        : b.gap - a.gap ||
+                          b.miss - a.miss ||
+                          b.excess * b.cost - a.excess * a.cost,
                     )
                     .map((r) => {
                       const act = (
@@ -522,8 +523,37 @@ function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
                         </b>
                       );
                       return (
-                        <tr key={r.id}>
+                        <tr
+                          key={r.id}
+                          className={
+                            selected === r.id || rows.length === 1
+                              ? "opened"
+                              : ""
+                          }
+                        >
                           <td>
+                            <button
+                              aria-label={
+                                "Detalhes de " + r.sku + " em " + r.hub
+                              }
+                              className="expandrow"
+                              aria-expanded={
+                                selected === r.id || rows.length === 1
+                              }
+                              disabled={rows.length === 1}
+                              onClick={() =>
+                                select(selected === r.id ? null : r.id)
+                              }
+                            >
+                              <span>
+                                {dem
+                                  ? n(r.forecast) + " un."
+                                  : buy
+                                    ? r.reason
+                                    : n(r.dde) + " d"}
+                              </span>
+                              {rows.length > 1 && <ChevronRight size={16} />}
+                            </button>
                             <b>{r.sku}</b>
                             <small>
                               {r.hub} · {r.industry}
@@ -577,7 +607,7 @@ function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
                                   r.cause,
                                 ]
                           ).map((v, i) => (
-                            <td key={i}>
+                            <td data-caption={columns[i + 1]} key={i}>
                               {typeof v === "number" ? n(v, 2) : v}
                             </td>
                           ))}
@@ -645,22 +675,26 @@ function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
 
 const defaults = [100, 120, 2, 1, 5];
 function Saw() {
+  const [small, resize] = useState(() => window.innerWidth <= 730);
+  useEffect(() => {
+    const update = () => resize(window.innerWidth <= 730);
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, []);
+  const span = small ? 460 : 700;
   const [v, set] = useState(defaults),
     [p, g, l, b, c] = v,
     { d, min, q, max, pp, order } = saw(v);
-  const x = (t) => 50 + (t * 700) / (c * 3),
+  const x = (t) => 50 + (t * span) / (c * 3),
     y = (z) => 242 - (z / max) * 202;
   return (
     <>
       <section className="panel">
         <div className="between">
           <h2>Mussarela • Pizzaria Forno da Vila</h2>
-          <button onClick={() => set(defaults)}>Restaurar exemplo</button>
+          <button onClick={() => set(defaults)}>Restaurar</button>
         </div>
-        <p>
-          Simule três ciclos de reposição com consumo uniforme, entrega integral
-          e prazo fixo. Estoque em kg, tempo em dias corridos.
-        </p>
+        <p>Consumo constante, entrega integral e prazo fixo.</p>
         <div className="fields">
           {[
             "Pizzas por dia",
@@ -688,32 +722,19 @@ function Saw() {
           ))}
         </div>
       </section>
-      <Cards
-        data={[
-          ["Consumo diário", kg(d), p + " × " + g + " g ÷ 1.000", ChartPie],
-          ["Estoque mínimo", kg(min), "Segurança para " + b + " dia(s)", Boxes],
-          [
-            "Ponto de pedido",
-            kg(pp),
-            "Consumo no prazo + reserva",
-            ShoppingCart,
-          ],
-          [
-            "Estoque máximo",
-            kg(max),
-            "Reserva + lote de " + kg(q),
-            PackageCheck,
-          ],
-        ]}
-      />
       <section className="panel">
         <h2>Estoque físico de mussarela</h2>
         <div className="scroll">
-          <svg className="saw" viewBox="0 0 920 300">
+          <svg
+            className="saw"
+            role="img"
+            aria-label="Três ciclos de consumo e reposição de mussarela"
+            viewBox={"0 0 " + (span + 240) + " 300"}
+          >
             <rect
               x="50"
               y={y(min)}
-              width="700"
+              width={span}
               height={242 - y(min)}
               fill="#fff6d6"
             />
@@ -725,11 +746,11 @@ function Saw() {
             ].map(([z, t]) => (
               <g key={t}>
                 <path
-                  d={"M50 " + y(z) + "H759"}
+                  d={"M50 " + y(z) + "H" + (span + 59)}
                   stroke={z === pp ? "#cd9600" : "#7da2f7"}
                   strokeDasharray="5 4"
                 />
-                <text x="770" y={y(z) + 5}>
+                <text x={span + 68} y={y(z) + 5}>
                   {t} · {kg(z)}
                 </text>
               </g>
@@ -763,35 +784,74 @@ function Saw() {
             {Array.from(
               new Set([0, order, c, c + order, 2 * c, 2 * c + order, 3 * c]),
             ).map((t) => (
-              <text key={t} x={x(t)} y="263" textAnchor="middle">
+              <text
+                key={t}
+                x={x(t)}
+                y={
+                  small && c >= 7 && t % c !== 0
+                    ? 256
+                    : small && c >= 7
+                      ? 273
+                      : 263
+                }
+                textAnchor="middle"
+              >
                 {t}
               </text>
             ))}
-            <text x="400" y="289" textAnchor="middle">
+            <text x={50 + span / 2} y="289" textAnchor="middle">
               Dias desde o primeiro recebimento
             </text>
           </svg>
         </div>
         <div className="note">
-          No dia {order}, ao atingir {kg(pp)}, peça {kg(q)}. Durante {l} dia(s)
+          No dia {order}, ao atingir {kg(pp)}, peça {kg(q)}. Durante {l}{" "}
+          {l === 1 ? "dia" : "dias"}
           serão consumidos {kg(l * d)}. No dia {c}, o estoque chega a {kg(min)}{" "}
           e volta a {kg(max)} com a entrega.
         </div>
-        <p>
-          Revisão contínua com lote fixo de {c} dias de consumo. O prazo é
-          limitado a menos de um ciclo para evitar pedidos simultâneos. O mínimo
-          é uma reserva definida em dias, sem garantia estatística de serviço.
-          Confira a validade de cada lote e a capacidade de refrigeração antes
-          de comprar.
-        </p>
-        {ref}
+        <details className="assumptions">
+          <summary>Premissas e referência</summary>
+          <p>
+            Revisão contínua com lote fixo de {c} dias de consumo. O prazo é
+            limitado a menos de um ciclo para evitar pedidos simultâneos. O
+            mínimo é uma reserva definida em dias, sem garantia estatística de
+            serviço. Confira a validade de cada lote e a capacidade de
+            refrigeração antes de comprar.
+          </p>
+          {ref}
+        </details>
       </section>
+      <Cards
+        data={[
+          ["Consumo diário", kg(d), p + " × " + g + " g ÷ 1.000", ChartPie],
+          [
+            "Estoque mínimo",
+            kg(min),
+            "Segurança para " + b + (b === 1 ? " dia" : " dias"),
+            Boxes,
+          ],
+          [
+            "Ponto de pedido",
+            kg(pp),
+            "Consumo no prazo + reserva",
+            ShoppingCart,
+          ],
+          [
+            "Estoque máximo",
+            kg(max),
+            "Reserva + lote de " + kg(q),
+            PackageCheck,
+          ],
+        ]}
+      />
     </>
   );
 }
 function Home({ adjust, setFilters }) {
   const rows = base.map((r) => plan(r, adjust[r.id])),
     s = stats(rows);
+  const [all, setAll] = useState(false);
   const [status, setStatus] = useState("");
   const tasks = rows
     .filter((r) => r.gap || r.excess || r.miss)
@@ -805,22 +865,14 @@ function Home({ adjust, setFilters }) {
     rate = (100 * healthy) / rows.length;
   const action = (r) =>
     r.gap
-      ? "Antecipar " +
-        r.gap +
-        " un. das " +
-        r.need +
-        " sugeridas antes de acabar o saldo."
+      ? "Antecipar " + r.gap + " das " + r.need + " un. sugeridas."
       : r.excess
-        ? "Reprogramar a compra e priorizar o giro de " +
+        ? "Reprogramar a compra. Excesso de " +
           r.excess +
-          " un. em excesso (" +
+          " un. (" +
           br(r.excess * r.cost) +
           ")."
-        : "Investigar " +
-          r.miss +
-          " un. não atendidas na S51. Hipótese: " +
-          r.cause.toLowerCase() +
-          ".";
+        : "Apurar " + r.miss + " un. em falta na S51.";
   const list = tasks
     .map((r) => r.hub + " • " + r.sku + " • " + r.buyer + " — " + action(r))
     .join("\n");
@@ -836,9 +888,16 @@ function Home({ adjust, setFilters }) {
             {healthy} de {rows.length} posições em equilíbrio
           </h2>
           <p>
-            Saldo suficiente até a entrega e cobertura de até 14 dias por
-            produto e hub. Critério simulado.
+            {rows.filter((r) => r.gap).length} com risco de falta ·{" "}
+            {rows.filter((r) => r.excess).length} acima de 14 dias
           </p>
+          <details>
+            <summary>Como é calculada?</summary>
+            <p>
+              Percentual de combinações de produto e hub com saldo até a entrega
+              e cobertura de até 14 dias. Critério simulado.
+            </p>
+          </details>
         </div>
         <div className="mini">
           <span>
@@ -857,18 +916,8 @@ function Home({ adjust, setFilters }) {
       </section>
       <div className="launch">
         {[
-          [
-            "Monitoramento",
-            Activity,
-            "estoques",
-            "Serviço, estoque, previsão e compras",
-          ],
-          [
-            "Ferramentas",
-            Wrench,
-            "serra",
-            "Gráfico de serra e biblioteca de processos",
-          ],
+          ["Monitoramento", Activity, "estoques", "Estoque, demanda e compras"],
+          ["Ferramentas", Wrench, "serra", "Gráfico de serra e biblioteca"],
         ].map(([t, I, id, desc]) => (
           <a
             key={id}
@@ -917,7 +966,7 @@ function Home({ adjust, setFilters }) {
         {status === "manual" && (
           <textarea readOnly value={list} onFocus={(e) => e.target.select()} />
         )}
-        {tasks.map((r) => (
+        {(all ? tasks : tasks.slice(0, 3)).map((r) => (
           <a
             key={r.id}
             className="task"
@@ -937,18 +986,31 @@ function Home({ adjust, setFilters }) {
             <ChevronRight size={16} />
           </a>
         ))}
+        {tasks.length > 3 && (
+          <button className="more" onClick={() => setAll(!all)}>
+            {all
+              ? "Ver prioridades"
+              : "Ver todas as " + tasks.length + " ações"}
+          </button>
+        )}
       </section>
     </>
   );
 }
 
 function App() {
-  const [dark, theme] = useState(
-    () => localStorage.getItem("hub-theme") !== "light",
-  );
+  const [dark, theme] = useState(() => {
+    try {
+      return localStorage.getItem("hub-theme") !== "light";
+    } catch {
+      return true;
+    }
+  });
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
-    localStorage.setItem("hub-theme", dark ? "dark" : "light");
+    try {
+      localStorage.setItem("hub-theme", dark ? "dark" : "light");
+    } catch {}
   }, [dark]);
   const route = () =>
     Math.max(
@@ -963,15 +1025,37 @@ function App() {
       go(route());
       window.scrollTo(0, 0);
     }
+    window.addEventListener("popstate", onChange);
     window.addEventListener("hashchange", onChange);
-    return () => window.removeEventListener("hashchange", onChange);
+    return () => {
+      window.removeEventListener("hashchange", onChange);
+      window.removeEventListener("popstate", onChange);
+    };
   }, []);
+  function navigate(i) {
+    go(i);
+    window.scrollTo(0, 0);
+    const hash = "#" + pages[i][0];
+    if (location.hash !== hash)
+      try {
+        history.pushState(null, "", hash);
+      } catch {}
+  }
+  function internal(e) {
+    const hash = e.target.closest("a")?.getAttribute("href");
+    if (!hash?.startsWith("#") || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const i = pages.findIndex(([id]) => "#" + id === hash);
+    if (i >= 0) {
+      e.preventDefault();
+      navigate(i);
+    }
+  }
   const rows = base
     .filter((r) => Object.entries(filters).every(([k, v]) => !v || r[k] === v))
     .map((r) => plan(r, adjust[r.id]));
   return (
     <>
-      <aside>
+      <aside onClick={internal}>
         <div className="brand">
           <img src={logo} alt="Praso" />
           <b>HUB</b>
@@ -1001,7 +1085,7 @@ function App() {
           </div>
         </div>
       </aside>
-      <main>
+      <main onClick={internal}>
         <header>
           <img className="compactLogo" src={logo} alt="Praso" />
           <span>
@@ -1022,21 +1106,38 @@ function App() {
         </header>
         <article>
           {page > 0 && (
-            <div className="subtabs">
+            <div className="subtabs" role="tablist">
               {pages.map(([id, t, I], i) =>
                 i > 0 && (page < 4 ? i < 4 : i >= 4) ? (
-                  <a
+                  <button
+                    type="button"
                     key={id}
-                    href={"#" + id}
+                    onClick={() => navigate(i)}
+                    role="tab"
+                    aria-selected={page === i}
                     className={page === i ? "current" : ""}
                   >
-                    {t}
-                  </a>
+                    {
+                      [
+                        "",
+                        "Demanda",
+                        "Estoque",
+                        "Compras",
+                        "Gráfico de serra",
+                        "Biblioteca",
+                      ][i]
+                    }
+                  </button>
                 ) : null,
               )}
             </div>
           )}
-          <div className="between title">
+          <div
+            className={
+              "between title " +
+              (page >= 4 ? "toolTitle" : page ? "monitorTitle" : "homeTitle")
+            }
+          >
             <div>
               <div className="kicker">
                 {page < 4 ? (
@@ -1047,9 +1148,7 @@ function App() {
                   "Planejamento de suprimentos"
                 )}
               </div>
-              <h1>
-                {page === 0 ? "Planejamento de abastecimento" : pages[page][1]}
-              </h1>
+              <h1>{page === 0 ? "Resumo da semana" : pages[page][1]}</h1>
             </div>
             {page > 0 && page < 4 && (
               <button
@@ -1058,7 +1157,7 @@ function App() {
                 onClick={() => exportRows(rows)}
               >
                 <Download size={17} />
-                Exportar CSV
+                CSV
               </button>
             )}
           </div>
@@ -1067,17 +1166,16 @@ function App() {
           ) : page === 4 ? (
             <Saw />
           ) : page === 5 ? (
-            <Suspense fallback={<p>Abrindo biblioteca…</p>}>
-              <Library />
-            </Suspense>
+            <Library />
           ) : (
-            <Monitor {...{ page, filters, setFilters, adjust, setAdjust }} />
+            <Monitor
+              key={page}
+              {...{ page, filters, setFilters, adjust, setAdjust }}
+            />
           )}
           <footer>
-            Estudo independente de Iago Alencar para a vaga de Analista de
-            Planejamento (Supply). Dados, processos e políticas simulados. Marca
-            da <a href="https://praso.com.br/">Praso</a> usada como referência
-            visual. Sem vínculo oficial.
+            Estudo independente de Iago Alencar · Dados e políticas simulados ·
+            Sem vínculo oficial com a Praso.
           </footer>
         </article>
       </main>

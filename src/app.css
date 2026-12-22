@@ -1,0 +1,308 @@
+.expandrow,
+.toolTitle {
+  display: none;
+}
+html .subtabs {
+  justify-content: flex-start;
+  gap: 4px;
+  border: 0;
+  background: var(--surface-3);
+  padding: 4px;
+  border-radius: 12px;
+  justify-self: start;
+}
+html .subtabs button {
+  border: none;
+  border-radius: 9px;
+  padding: 8px 20px;
+  min-height: 38px;
+  font-size: 15px;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+html .subtabs button.current {
+  background: #2053ce;
+  color: white;
+  box-shadow: 0 2px 5px #00103329;
+}
+.brief details {
+  margin-top: 7px;
+  font-size: 13px;
+}
+.brief .hud-label {
+  color: var(--accent);
+}
+.tasks button.more {
+  width: 100%;
+  border: 0;
+  background: var(--page);
+  color: var(--accent);
+  padding: 12px;
+}
+footer {
+  font-size: 12px;
+}
+.library .mt-shelf {
+  height: clamp(440px, calc(100dvh - 247px), 780px);
+}
+.library .mt-shelf .shelf-arrow {
+  top: 23%;
+}
+.assumptions {
+  margin-top: 16px;
+}
+@media (max-width: 990px) {
+  body > div#root > aside {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    padding: 4px 10px max(4px, env(safe-area-inset-bottom));
+    z-index: 35;
+    border: 0;
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -5px 18px #00102712;
+  }
+  nav {
+    display: flex;
+    gap: 4px;
+    margin: 0;
+    overflow: visible;
+  }
+  nav a,
+  nav a.selected {
+    flex-direction: column;
+    padding: 7px 1px;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 0;
+    gap: 4px;
+    box-shadow: none;
+  }
+  nav a svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  nav a.selected {
+    background: var(--page);
+    color: var(--accent);
+  }
+  html[data-theme="dark"] nav a.selected {
+    background: var(--page);
+    color: #afcbff;
+  }
+  main {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  main > header {
+    padding: 8px 4%;
+  }
+  header .prefs b {
+    font-size: 12px;
+    background: transparent;
+    color: var(--muted);
+  }
+  header button.theme {
+    min-height: 38px;
+  }
+  html .subtabs {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  html .subtabs button {
+    flex: 1;
+    min-height: 44px;
+    font-size: 14px;
+    padding: 6px 0;
+  }
+  .library .mt-shelf {
+    height: clamp(420px, calc(100dvh - 258px), 700px);
+  }
+  .library .mt-shelf .wordmark__divider,
+  .library .mt-shelf .wordmark span:last-child {
+    display: none;
+  }
+  .library .mt-shelf .browse-caption {
+    bottom: 60px;
+  }
+  .library .mt-shelf .inspect-button {
+    min-height: 42px;
+  }
+  .library .mt-shelf .shelf-index {
+    bottom: 8px;
+  }
+  .library .mt-shelf .browse-caption h2 {
+    font-size: 23px;
+    line-height: 1.04;
+  }
+}
+@media (max-width: 730px) {
+  article {
+    padding: 14px 4%;
+    gap: 12px;
+  }
+  .homeTitle h1 {
+    font-size: 26px;
+  }
+  .kicker {
+    font-size: 11px;
+  }
+  .monitorTitle h1 {
+    font-size: 21px;
+  }
+  .monitorTitle {
+    flex-wrap: nowrap;
+  }
+  .monitorTitle .primary,
+  .filterToggle {
+    min-height: 42px;
+  }
+  .brief h2 {
+    font-size: 17px;
+  }
+  .brief details {
+    font-size: 12px;
+  }
+  .brief p {
+    font-size: 13px;
+  }
+  .brief {
+    gap: 12px;
+  }
+  .mini {
+    grid-template-columns: 1fr 1fr 0.8fr 1.15fr;
+  }
+  .mini b {
+    font-size: 15px;
+  }
+  .launch small {
+    font-size: 12px;
+  }
+  .launch h2 {
+    font-size: 16px;
+  }
+  .launch a {
+    padding: 11px;
+  }
+  .tasks .between {
+    margin-bottom: 6px;
+  }
+  .tasks .prefs button {
+    min-height: 38px;
+  }
+  .task {
+    padding: 12px 0;
+    grid-template-columns: minmax(0, 1fr) auto 14px;
+  }
+  .task div b {
+    font-size: 14px;
+  }
+  .task small {
+    display: none;
+  }
+  .task .pill {
+    font-size: 11px;
+    padding: 5px 7px;
+  }
+  .task span:nth-child(3) {
+    font-size: 13px;
+  }
+  .positions table,
+  .positions tbody,
+  .positions tr {
+    display: block;
+    width: 100%;
+  }
+  .positions thead {
+    display: none;
+  }
+  .positions tr {
+    border-top: 1px solid var(--line);
+    padding: 4px 0;
+  }
+  .positions td {
+    display: none;
+    white-space: normal;
+    border: none;
+  }
+  .positions td:first-child {
+    position: relative;
+    display: block;
+    box-shadow: none;
+    padding: 12px 104px 12px 0;
+    font-size: 15px;
+  }
+  .positions td small {
+    font-size: 13px;
+  }
+  .positions tr.opened td:not(:first-child) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    text-align: right;
+    padding: 7px 10px;
+    background: var(--surface-2);
+    font-size: 14px;
+  }
+  .positions td[data-caption]:before {
+    content: attr(data-caption);
+    color: var(--muted);
+    flex: none;
+  }
+  .positions td select {
+    width: auto;
+  }
+  .positions button.expandrow {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    position: absolute;
+    inset: 0;
+    background: transparent;
+    border: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0 2px;
+    color: var(--accent);
+    font-size: 14px;
+  }
+  .positions .opened button svg {
+    transform: rotate(90deg);
+  }
+  .positions button:disabled {
+    cursor: default;
+  }
+  .fields label {
+    padding: 9px;
+    grid-template-columns: 1fr auto;
+    gap: 0;
+    align-items: center;
+    font-size: 12px;
+  }
+  .fields b {
+    font-size: 16px;
+  }
+  .fields input {
+    grid-column: 1/-1;
+    min-height: 28px;
+  }
+  .saw {
+    min-width: 0;
+    width: 100%;
+    margin: 10px 0;
+  }
+  svg.saw text {
+    font-size: 18px;
+  }
+  .graph svg text {
+    font-size: 22px;
+  }
+  .saw text:last-child {
+    font-weight: 600;
+  }
+  .graph .legend {
+    margin: 10px 0;
+  }
+}

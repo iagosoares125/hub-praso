@@ -85,7 +85,7 @@ export class MotorEstante {
     this.isDisposed = false;
     this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: window.innerWidth >= 760, alpha: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.03;
@@ -115,7 +115,7 @@ export class MotorEstante {
     this.bindEvents();
     this.resizeObserver.observe(canvas);
     this.handleResize();
-    void this.preparar();
+    void this.preparar().catch(()=>this.callbacks.onError());
   }
 
   /** Compila os shaders (em paralelo, sem travar a tela) e sobe as texturas aos poucos; só então mostra a estante. */
@@ -135,7 +135,7 @@ export class MotorEstante {
     if (this.isDisposed) return;
     // primeiro quadro ainda atrás da tela de carregamento (compila as sombras e sobe a geometria)
     this.renderer.render(this.scene, this.camera);
-    this.renderer.getContext().finish();
+    if(this.renderer.getContext().isContextLost()) return this.callbacks.onError();
     this.callbacks.onReady();
     this.animate();
   }
@@ -148,7 +148,7 @@ export class MotorEstante {
     const key = new THREE.DirectionalLight('#fff6e7', 4.6);
     key.position.set(-4.2, 7.4, 5.5);
     key.castShadow = true;
-    const sombra = window.innerWidth < 700 ? 1024 : 2048;
+    const sombra = window.innerWidth < 700 ? 512 : 2048;
     key.shadow.mapSize.set(sombra, sombra);
     key.shadow.camera.left = -8;
     key.shadow.camera.right = 8;
@@ -709,7 +709,7 @@ export class MotorEstante {
   handleResize = () => {
     const width = Math.max(1, this.canvas.clientWidth);
     const height = Math.max(1, this.canvas.clientHeight);
-    const dprCap = width < 760 ? 1.5 : 1.75;
+    const dprCap = width < 760 ? 1.15 : 1.75;
     this.responsiveBrowseCamera.set(0, width < 760 ? 1.5 : browseCamera.y, width < 760 ? 8.3 : browseCamera.z);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, dprCap));
     this.renderer.setSize(width, height, false);

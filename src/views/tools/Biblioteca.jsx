@@ -3,7 +3,7 @@ import React from "react";
 // mintdotgg/mint-playground, MIT). Ao abrir um livro, um pop-up mostra primeiro o fluxograma BPMN e depois como funciona.
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./estante/estante.css";
-import { MotorEstante } from "./estante/motor.js";
+
 import { LIVROS, MARCA, SELO, TOTAL_ETAPAS } from "./estante/livros.js";
 import { PROCESSOS } from "../../lib/processos.js";
 import Bpmn from "../../components/Bpmn.jsx";
@@ -150,8 +150,17 @@ function Estante({ onAbrir, inicial, onUnavailable }) {
   useEffect(() => {
     let cancelado = false;
     let motor = null;
+    const canvas = canvasRef.current;
+    const fail = () => {
+      if (!cancelado) onUnavailable(false);
+    };
+    canvas.addEventListener("webglcontextlost", fail);
+    const timer = setTimeout(fail, 18000);
     async function iniciar() {
-      if (document.fonts?.ready) await document.fonts.ready;
+      const { MotorEstante } = await import("./estante/motor.js");
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
       if (cancelado || !canvasRef.current) return;
       motor = new MotorEstante(
         canvasRef.current,
@@ -163,7 +172,10 @@ function Estante({ onAbrir, inicial, onUnavailable }) {
             setSelecionado(indice);
             if (proximo === "inspect" && indice !== null) onAbrir(indice); // livro aberto: mostra o processo (onAbrir = setState, estável)
           },
+          onError: fail,
           onReady: () => {
+            clearTimeout(timer);
+            if (cancelado) return;
             setPronto(true);
             if (inicial) motorRef.current?.browseTo(inicial); // só depois de os livros existirem
           },
@@ -177,6 +189,8 @@ function Estante({ onAbrir, inicial, onUnavailable }) {
     });
     return () => {
       cancelado = true;
+      clearTimeout(timer);
+      canvas.removeEventListener("webglcontextlost", fail);
       motor?.dispose();
       motorRef.current = null;
     };
@@ -361,10 +375,14 @@ export default function Biblioteca() {
           onUnavailable={setAvailable}
         />
       ) : (
-        <p>WebGL indisponível. Abra os processos pela lista.</p>
+        <div className="note">
+          A estante 3D não carregou neste navegador. Os seis processos estão
+          disponíveis abaixo.{" "}
+          <button onClick={() => setAvailable(true)}>Tentar novamente</button>
+        </div>
       )}
-      <div className="lista-proc">
-        <span className="hud-label muted">Catálogo de processos</span>
+      <details className="lista-proc" open={!available}>
+        <summary>Ver os seis processos em lista</summary>
         <div className="grid grid-blocos">
           {PROCESSOS.map((p, i) => (
             <button
@@ -381,7 +399,7 @@ export default function Biblioteca() {
             </button>
           ))}
         </div>
-      </div>
+      </details>
       <PopProcesso
         key={aberto}
         indice={aberto}

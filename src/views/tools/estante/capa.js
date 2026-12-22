@@ -22,7 +22,7 @@ function seeded(seed) {
 
 function roundedRect(ctx, x, y, width, height, radius) {
   ctx.beginPath();
-  ctx.roundRect(x, y, width, height, radius);
+  if(ctx.roundRect)ctx.roundRect(x,y,width,height,radius);else ctx.rect(x,y,width,height);
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 8) {

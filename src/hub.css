@@ -184,7 +184,7 @@ nav .selected {
   flex-wrap: wrap;
   border-bottom: 1px solid var(--line);
 }
-.subtabs a {
+.subtabs button {
   text-decoration: none;
   font-weight: 600;
   color: var(--muted);
@@ -338,7 +338,7 @@ nav .selected {
   .badge {
     padding: 3px 6px;
   }
-  .subtabs a {
+  .subtabs button {
     padding: 9px 3px;
     font-size: 12px;
   }
@@ -380,7 +380,7 @@ nav .selected {
   .mini {
     font-size: 10px;
   }
-  .subtabs a {
+  .subtabs button {
     font-size: 11px;
   }
   .proc-card b {
@@ -418,5 +418,44 @@ nav .selected {
   }
 }
 
-.library{container:mapa / inline-size}.library .mt-shelf .shelf-header{background:none}.library .mt-shelf .inspect-button{background:none}.library .mt-shelf{min-width:0}.library .mt-shelf .book-details{margin:0}
-.library .mt-shelf .shelf-arrow{top:22%}
+.library {
+  container: mapa / inline-size;
+}
+.library .mt-shelf .shelf-header {
+  background: none;
+}
+.library .mt-shelf .inspect-button {
+  background: none;
+}
+.library .mt-shelf {
+  min-width: 0;
+}
+.library .mt-shelf .book-details {
+  margin: 0;
+}
+.library .mt-shelf .shelf-arrow {
+  top: 22%;
+}
+
+html .subtabs button {
+  background: transparent;
+  min-height: 44px;
+  touch-action: manipulation;
+  border-radius: 0;
+  border-width: 0 0 3px;
+  color: var(--muted);
+}
+html .subtabs button.current {
+  color: var(--accent);
+  border-color: #487cea;
+}
+.library .mt-shelf:not(.is-ready) {
+  height: 105px;
+  min-height: 0;
+}
+.library .loading-screen p {
+  margin: 0;
+}
+.library .lista-proc button {
+  touch-action: manipulation;
+}
