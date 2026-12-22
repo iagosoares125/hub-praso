@@ -645,3 +645,4 @@ dialog::backdrop {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+nav a.selected:hover,button.active:hover,button.btn-primary:hover{background:#123da1;color:white}
