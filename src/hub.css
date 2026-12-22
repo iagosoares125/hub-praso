@@ -1,4 +1,4 @@
-﻿html[data-theme="dark"] {
+html[data-theme="dark"] {
   color-scheme: dark;
   --surface: #101e36;
   --surface-2: #152744;
@@ -202,91 +202,6 @@ nav .selected {
   background: var(--surface);
   box-shadow: 1px 0 var(--line);
 }
-.lista-proc {
-  padding: 25px 4%;
-  background: linear-gradient(135deg, var(--surface-2), var(--page));
-  border-radius: 18px;
-}
-.lista-proc .grid {
-  gap: 32px 5%;
-  margin: 0;
-}
-.lista-proc button.proc-card {
-  position: relative;
-  aspect-ratio: 1.12;
-  align-content: space-between;
-  border: 0;
-  border-radius: 4px 11px 11px 4px;
-  padding: 10% 8% 10% 14%;
-  background:
-    linear-gradient(
-      90deg,
-      #0005,
-      transparent 5%,
-      #0003 7%,
-      #ffffff18 9%,
-      transparent 14%
-    ),
-    linear-gradient(145deg, #2053ce, #123785);
-  color: white;
-  box-shadow:
-    0 3px #e4e9fa,
-    0 5px #8497b8,
-    0 7px #163576,
-    0 14px 18px #0003;
-  transition: transform 0.2s;
-  overflow: hidden;
-}
-.lista-proc button:nth-child(2n) {
-  background-color: #09276c;
-  background-image: linear-gradient(
-    100deg,
-    #0004,
-    transparent 8%,
-    #ffffff14 10%,
-    transparent 16%
-  );
-}
-.lista-proc button:nth-child(3n) {
-  background-color: #fad705;
-  background-image: linear-gradient(
-    100deg,
-    #0004,
-    transparent 8%,
-    #ffffff44 10%,
-    transparent 16%
-  );
-  color: #09276c;
-}
-.proc-card:after {
-  content: "";
-  position: absolute;
-  border: 1px solid currentColor;
-  opacity: 0.14;
-  width: 65%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  right: -24%;
-  bottom: -33%;
-  box-shadow:
-    0 0 0 10px transparent,
-    0 0 0 11px currentColor,
-    0 0 0 22px transparent,
-    0 0 0 23px currentColor;
-}
-.lista-proc .proc-card:hover {
-  transform: translateY(-5px);
-}
-.proc-card span {
-  color: inherit;
-}
-.proc-card .kpi-label {
-  letter-spacing: 0.14em;
-}
-.proc-card b {
-  font-size: clamp(17px, 1.8vw, 26px);
-  line-height: 1.1;
-}
 @media (max-width: 990px) {
   aside {
     padding: 10px 3% 0;
@@ -430,22 +345,6 @@ nav .selected {
   .subtabs {
     justify-content: space-between;
   }
-  .lista-proc .grid {
-    grid-template-columns: 1fr 1fr;
-    gap: 22px 12px;
-  }
-  .lista-proc button.proc-card {
-    aspect-ratio: 0.85;
-  }
-  .lista-proc {
-    padding: 15px 12px 23px;
-  }
-  .proc-card b {
-    font-size: 16px;
-  }
-  .proc-card span {
-    font-size: 11px;
-  }
   td,
   th {
     font-size: 13px;
@@ -518,3 +417,5 @@ nav .selected {
     display: none;
   }
 }
+
+.library{container:mapa / inline-size}.library .mt-shelf .shelf-header{background:none}.library .mt-shelf .inspect-button{background:none}.library .mt-shelf{min-width:0}.library .mt-shelf .book-details{margin:0}

@@ -1,4 +1,4 @@
-﻿# HUB Supply • Estudo Praso
+# HUB Supply • Estudo Praso
 
 [Ver demonstração](https://iagosoares125.github.io/hub-praso/)
 
@@ -25,4 +25,4 @@ Node 22.12+ e npm. Use npm ci, npm test e npm run dev. Para atualizar o GitHub P
 
 A página inicial mostra a proporção de posições sem déficit até o recebimento e com até 14 dias de cobertura. A regra é simulada. O plano também inclui faltas da semana encerrada. A vaga especifica fill rate, ruptura, DDE, excesso, previsão e análise de compras, sem divulgar metas ou fórmulas internas.
 
-O tema escuro é padrão. A escolha fica salva no dispositivo. A biblioteca abre automaticamente em 3D com CSS, sem exigir WebGL. A opção de girar os livros carrega o motor Three.js sob demanda.
+O tema escuro é padrão. A escolha fica salva no dispositivo. A aba Biblioteca carrega sob demanda a mesma estante Three.js do HUB Gráfica. Sem WebGL, os seis processos continuam disponíveis pela lista.

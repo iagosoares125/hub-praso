@@ -90,7 +90,7 @@ export class MotorEstante {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.03;
     this.renderer.setClearColor(0x000000, 0); // sem fundo próprio: aparece a cor do tema por trás
-    this.renderer.shadowMap.enabled = window.innerWidth > 760;
+    this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
     this.camera = new THREE.PerspectiveCamera(27, 1, 0.08, 80);
@@ -115,7 +115,7 @@ export class MotorEstante {
     this.bindEvents();
     this.resizeObserver.observe(canvas);
     this.handleResize();
-    void this.preparar().catch(()=>this.callbacks.onError());
+    void this.preparar();
   }
 
   /** Compila os shaders (em paralelo, sem travar a tela) e sobe as texturas aos poucos; só então mostra a estante. */
@@ -135,7 +135,7 @@ export class MotorEstante {
     if (this.isDisposed) return;
     // primeiro quadro ainda atrás da tela de carregamento (compila as sombras e sobe a geometria)
     this.renderer.render(this.scene, this.camera);
-    
+    this.renderer.getContext().finish();
     this.callbacks.onReady();
     this.animate();
   }
@@ -148,7 +148,7 @@ export class MotorEstante {
     const key = new THREE.DirectionalLight('#fff6e7', 4.6);
     key.position.set(-4.2, 7.4, 5.5);
     key.castShadow = true;
-    const sombra = window.innerWidth < 700 ? 512 : 1024;
+    const sombra = window.innerWidth < 700 ? 1024 : 2048;
     key.shadow.mapSize.set(sombra, sombra);
     key.shadow.camera.left = -8;
     key.shadow.camera.right = 8;
@@ -578,9 +578,7 @@ export class MotorEstante {
   animate = () => {
     if (this.isDisposed) return;
     this.animationFrame = requestAnimationFrame(this.animate);
-    if (document.hidden || document.querySelector("dialog[open]")) return;
     const timestamp = performance.now();
-    if (timestamp-this.lastTimestamp < 30) return;
     const elapsed = timestamp / 1000;
     const delta = clamp((timestamp - this.lastTimestamp) / 1000 || 1 / 60, 0, 0.05);
     this.lastTimestamp = timestamp;
@@ -711,7 +709,7 @@ export class MotorEstante {
   handleResize = () => {
     const width = Math.max(1, this.canvas.clientWidth);
     const height = Math.max(1, this.canvas.clientHeight);
-    const dprCap = width < 760 ? 1 : 1.25;
+    const dprCap = width < 760 ? 1.5 : 1.75;
     this.responsiveBrowseCamera.set(0, width < 760 ? 1.5 : browseCamera.y, width < 760 ? 8.3 : browseCamera.z);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, dprCap));
     this.renderer.setSize(width, height, false);

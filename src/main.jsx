@@ -26,7 +26,7 @@ import logo from "../praso.svg";
 import "./style.css";
 import "./bpmn.css";
 import "./hub.css";
-import Library from "./views/tools/Biblioteca";
+const Library = lazy(() => import("./views/tools/Biblioteca"));
 const pages = [
   ["inicio", "Visão geral", LayoutDashboard],
   ["demanda", "Previsão de demanda", ChartNoAxesCombined],
@@ -1085,4 +1085,3 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")).render(<App />);
-import "./rack.css";
