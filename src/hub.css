@@ -419,3 +419,4 @@ nav .selected {
 }
 
 .library{container:mapa / inline-size}.library .mt-shelf .shelf-header{background:none}.library .mt-shelf .inspect-button{background:none}.library .mt-shelf{min-width:0}.library .mt-shelf .book-details{margin:0}
+.library .mt-shelf .shelf-arrow{top:22%}
