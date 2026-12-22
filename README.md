@@ -20,3 +20,9 @@ Projeto independente de Iago Alencar inspirado na [vaga de Analista de Planejame
 ## Execução
 
 Node 22.12+ e npm. Use npm ci, npm test e npm run dev. Para atualizar o GitHub Pages, execute npm run build e publique o conteúdo de dist em docs na branch main. O site funciona no navegador, sem acesso a sistemas empresariais. Os ajustes são temporários. Exporte o CSV antes de recarregar.
+
+## Navegação e desempenho
+
+A página inicial mostra a proporção de posições sem déficit até o recebimento e com até 14 dias de cobertura. A regra é simulada. O plano também inclui faltas da semana encerrada. A vaga especifica fill rate, ruptura, DDE, excesso, previsão e análise de compras, sem divulgar metas ou fórmulas internas.
+
+O tema escuro é padrão. A escolha fica salva no dispositivo. A biblioteca abre automaticamente em 3D com CSS, sem exigir WebGL. A opção de girar os livros carrega o motor Three.js sob demanda.

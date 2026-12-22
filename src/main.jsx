@@ -1,4 +1,6 @@
-﻿import React, { useState, useEffect, lazy, Suspense } from "react";
+import { Moon, Sun, Wrench, Activity, Copy, ArrowRight } from "lucide-react";
+
+import React, { useState, useEffect, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
@@ -23,7 +25,8 @@ import { base, sum, plan, stats, mm, saw } from "./model";
 import logo from "../praso.svg";
 import "./style.css";
 import "./bpmn.css";
-const Library = lazy(() => import("./views/tools/Biblioteca"));
+import "./hub.css";
+import Library from "./views/tools/Biblioteca";
 const pages = [
   ["inicio", "Visão geral", LayoutDashboard],
   ["demanda", "Previsão de demanda", ChartNoAxesCombined],
@@ -186,7 +189,7 @@ function Graph({ rows }) {
     </section>
   );
 }
-function exportRows(rows) {
+function exportRows(rows, describe = (r) => r.reason) {
   const data = [
     [
       "Hub",
@@ -209,6 +212,7 @@ function exportRows(rows) {
       "Antecipar un",
       "Caixa R$",
       "Diferença R$",
+      "Recomendação",
     ],
     ...rows.map((r) => [
       r.hub,
@@ -231,6 +235,7 @@ function exportRows(rows) {
       r.gap,
       r.cash,
       r.delta,
+      describe(r),
     ]),
   ];
   const a = document.createElement("a");
@@ -240,7 +245,13 @@ function exportRows(rows) {
         "\ufeff" +
           data
             .map((line) =>
-              line.map((v) => String(v).replace(".", ",")).join(";"),
+              line
+                .map((v) =>
+                  typeof v === "number"
+                    ? String(v).replace(".", ",")
+                    : String(v),
+                )
+                .join(";"),
             )
             .join("\r\n"),
       ],
@@ -255,15 +266,14 @@ function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
   const rows = base
     .filter((r) => Object.entries(filters).every(([k, v]) => !v || r[k] === v))
     .map((r) => plan(r, adjust[r.id]));
+  const worst = [...rows].sort(
+    (a, b) => Math.abs(b.error) - Math.abs(a.error),
+  )[0];
+  const [expanded, expand] = useState(false);
   const s = stats(rows),
-    home = page === 0,
     dem = page === 1,
     buy = page === 3;
-  const risk = rows.filter((r) => r.gap),
-    over = rows.filter((r) => r.excess),
-    alerts = [...risk, ...over].sort(
-      (a, b) => b.gap - a.gap || b.excess * b.cost - a.excess * a.cost,
-    );
+  const over = rows.filter((r) => r.excess);
   const metrics = [
     [
       "Previsão S52",
@@ -280,7 +290,7 @@ function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
       "#estoques",
     ],
     [
-      "Cobertura",
+      "Dias de estoque",
       n(s.dde) + " dias",
       "DDE a custo • saldo final",
       Clock3,
@@ -296,7 +306,18 @@ function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
   ];
   return (
     <>
-      <div className="filters">
+      <button
+        className="filterToggle"
+        aria-expanded={expanded}
+        onClick={() => expand(!expanded)}
+      >
+        <SlidersHorizontal size={16} />{" "}
+        {expanded
+          ? "Ocultar filtros"
+          : Object.values(filters).filter(Boolean).join(" · ") ||
+            "Filtrar por hub, produto e responsável"}
+      </button>
+      <div className={"filters " + (expanded ? "expanded" : "")}>
         <SlidersHorizontal size={18} />
         {[
           ["hub", "Hub"],
@@ -382,83 +403,54 @@ function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
                         TriangleAlert,
                       ],
                     ]
-                  : home
-                    ? metrics
-                    : [
-                        metrics[1],
-                        [
-                          "Ruptura",
-                          pct(s.rupture),
-                          "Posições com falta na S51",
-                          TriangleAlert,
-                        ],
-                        metrics[2],
-                        metrics[3],
-                      ]
+                  : [
+                      metrics[1],
+                      [
+                        "Ruptura",
+                        pct(s.rupture),
+                        "Posições com falta na S51",
+                        TriangleAlert,
+                      ],
+                      metrics[2],
+                      metrics[3],
+                    ]
             }
           />
-          {(home || dem) && (
+          {dem && (
             <div className="split">
               <Graph rows={rows} />
               <section className="panel">
                 <div className="between">
-                  <h2>{home ? "Prioridades da semana" : "Ajuste comercial"}</h2>
-                  {home && <b className="badge">{alerts.length}</b>}
+                  <h2>Maior desvio · S51</h2>
                 </div>
-                {home ? (
-                  <>
-                    {alerts.map((r) => (
-                      <a className="alert" href="#compras" key={r.id}>
-                        <span className={r.gap ? "warn" : "cool"}>
-                          {r.gap ? <TriangleAlert /> : <Boxes />}
-                        </span>
-                        <div>
-                          <b>
-                            {r.sku} · {r.hub}
-                          </b>
-                          <small>
-                            {r.gap
-                              ? "Antecipar " + r.gap + " un. antes da falta"
-                              : br(r.excess * r.cost) + " acima do teto"}
-                          </small>
-                        </div>
-                        <ChevronRight size={16} />
-                      </a>
-                    ))}
-                    {!alerts.length && (
-                      <p>
-                        Sem falta projetada até a entrega ou excesso acima do
-                        teto.
-                      </p>
-                    )}
-                    <a className="link" href="#compras">
-                      Analisar compras <ArrowUpRight size={16} />
-                    </a>
-                  </>
-                ) : (
-                  <>
-                    <p>
-                      Simule campanha, feriado ou sazonalidade na coluna Ajuste.
-                      Cada alteração vale apenas para aquele produto e hub nesta
-                      sessão.
-                    </p>
-                    <h3>
-                      {n(
-                        sum(rows, (r) => r.raw),
-                        2,
-                      )}{" "}
-                      un. na base → {n(s.forecast)} no plano
-                    </h3>
-                    <p>
-                      Compra recalculada em {br(s.cash)}. Impacto de{" "}
-                      {br(s.cash - sum(rows, (r) => plan(r).cash))} frente ao
-                      cenário sem ajustes.
-                    </p>
-                    <button onClick={() => setAdjust({})}>
-                      Zerar todos os ajustes
-                    </button>
-                  </>
-                )}
+                <p>
+                  <b>
+                    {worst.sku} · {worst.hub}
+                  </b>
+                  <br />A previsão ficou {n(Math.abs(worst.error), 2)} un.{" "}
+                  {worst.error > 0
+                    ? "acima"
+                    : worst.error < 0
+                      ? "abaixo"
+                      : "em linha com o total"}{" "}
+                  dos pedidos. Verifique campanhas e sazonalidade antes de
+                  ajustar a S52 na tabela.
+                </p>
+                <h3>
+                  {n(
+                    sum(rows, (r) => r.raw),
+                    2,
+                  )}{" "}
+                  un. na base → {n(s.forecast)} no plano
+                </h3>
+                <p>
+                  Compra recalculada em {br(s.cash)}. Impacto de{" "}
+                  {br(s.cash - sum(rows, (r) => plan(r).cash))} frente ao
+                  cenário sem ajustes.
+                </p>
+                <button onClick={() => setAdjust({})}>
+                  Zerar todos os ajustes
+                </button>
               </section>
             </div>
           )}
@@ -482,38 +474,36 @@ function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
                   <tr>
                     {[
                       "Produto / Hub",
-                      ...(home
-                        ? ["Comprador", "DDE", "Ação", "Compra", "Caixa"]
-                        : dem
+                      ...(dem
+                        ? [
+                            "MM4 S51",
+                            "Pedidos S51",
+                            "Erro¹",
+                            "MM4 S52",
+                            "Ajuste %",
+                            "Plano S52",
+                          ]
+                        : buy
                           ? [
-                              "MM4 S51",
-                              "Pedidos S51",
-                              "Erro¹",
-                              "MM4 S52",
-                              "Ajuste %",
-                              "Plano S52",
+                              "Custo/un.",
+                              "Prazo",
+                              "Saldo",
+                              "Proposta",
+                              "Sugestão",
+                              "Antecipar",
+                              "Caixa",
+                              "Diferença",
+                              "Ação",
                             ]
-                          : buy
-                            ? [
-                                "Custo/un.",
-                                "Prazo",
-                                "Saldo",
-                                "Proposta",
-                                "Sugestão",
-                                "Antecipar",
-                                "Caixa",
-                                "Diferença",
-                                "Ação",
-                              ]
-                            : [
-                                "Pedidos",
-                                "Entregues",
-                                "Fill rate",
-                                "Saldo",
-                                "DDE",
-                                "Excesso",
-                                "Causa simulada",
-                              ]),
+                          : [
+                              "Pedidos",
+                              "Entregues",
+                              "Fill rate",
+                              "Saldo",
+                              "DDE",
+                              "Excesso",
+                              "Causa simulada",
+                            ]),
                     ].map((x) => (
                       <th key={x}>{x}</th>
                     ))}
@@ -539,62 +529,53 @@ function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
                               {r.hub} · {r.industry}
                             </small>
                           </td>
-                          {(home
+                          {(dem
                             ? [
-                                r.buyer,
-                                n(r.dde) + " d",
-                                act,
-                                r.need,
-                                br(r.cash),
+                                mm(r.hist, 7),
+                                r.actual,
+                                r.error,
+                                r.raw,
+                                <select
+                                  aria-label={"Ajuste " + r.sku + " " + r.hub}
+                                  value={r.adj}
+                                  onChange={(e) =>
+                                    setAdjust({
+                                      ...adjust,
+                                      [r.id]: +e.target.value,
+                                    })
+                                  }
+                                >
+                                  {[
+                                    -20, -15, -10, -5, 0, 5, 10, 15, 20, 25, 30,
+                                  ].map((v) => (
+                                    <option key={v} value={v}>
+                                      {v}%
+                                    </option>
+                                  ))}
+                                </select>,
+                                r.forecast,
                               ]
-                            : dem
+                            : buy
                               ? [
-                                  mm(r.hist, 7),
-                                  r.actual,
-                                  r.error,
-                                  r.raw,
-                                  <select
-                                    aria-label={"Ajuste " + r.sku + " " + r.hub}
-                                    value={r.adj}
-                                    onChange={(e) =>
-                                      setAdjust({
-                                        ...adjust,
-                                        [r.id]: +e.target.value,
-                                      })
-                                    }
-                                  >
-                                    {[
-                                      -20, -15, -10, -5, 0, 5, 10, 15, 20, 25,
-                                      30,
-                                    ].map((v) => (
-                                      <option key={v} value={v}>
-                                        {v}%
-                                      </option>
-                                    ))}
-                                  </select>,
-                                  r.forecast,
+                                  br(r.cost),
+                                  r.lt + " d",
+                                  r.stock,
+                                  r.offer,
+                                  r.need,
+                                  r.gap,
+                                  br(r.cash),
+                                  br(r.delta),
+                                  act,
                                 ]
-                              : buy
-                                ? [
-                                    br(r.cost),
-                                    r.lt + " d",
-                                    r.stock,
-                                    r.offer,
-                                    r.need,
-                                    r.gap,
-                                    br(r.cash),
-                                    br(r.delta),
-                                    act,
-                                  ]
-                                : [
-                                    r.actual,
-                                    r.actual - r.miss,
-                                    pct(100 * (1 - r.miss / r.actual)),
-                                    r.stock,
-                                    n(r.dde) + " d",
-                                    r.excess + " un.",
-                                    r.cause,
-                                  ]
+                              : [
+                                  r.actual,
+                                  r.actual - r.miss,
+                                  pct(100 * (1 - r.miss / r.actual)),
+                                  r.stock,
+                                  n(r.dde) + " d",
+                                  r.excess + " un.",
+                                  r.cause,
+                                ]
                           ).map((v, i) => (
                             <td key={i}>
                               {typeof v === "number" ? n(v, 2) : v}
@@ -622,7 +603,7 @@ function Monitor({ page, filters, setFilters, adjust, setAdjust }) {
               </p>
             )}
           </section>
-          <details className="panel" open={!home}>
+          <details className="panel">
             <summary>Como interpretar os indicadores</summary>
             <p>
               <b>Períodos.</b> S51 (14–20/12/2026) encerrada e S52 (21–27/12)
@@ -808,7 +789,167 @@ function Saw() {
     </>
   );
 }
+function Home({ adjust, setFilters }) {
+  const rows = base.map((r) => plan(r, adjust[r.id])),
+    s = stats(rows);
+  const [status, setStatus] = useState("");
+  const tasks = rows
+    .filter((r) => r.gap || r.excess || r.miss)
+    .sort(
+      (a, b) =>
+        b.gap - a.gap ||
+        b.miss - a.miss ||
+        b.cost * b.excess - a.cost * a.excess,
+    );
+  const healthy = rows.filter((r) => !r.gap && !r.excess).length,
+    rate = (100 * healthy) / rows.length;
+  const action = (r) =>
+    r.gap
+      ? "Antecipar " +
+        r.gap +
+        " un. das " +
+        r.need +
+        " sugeridas antes de acabar o saldo."
+      : r.excess
+        ? "Reprogramar a compra e priorizar o giro de " +
+          r.excess +
+          " un. em excesso (" +
+          br(r.excess * r.cost) +
+          ")."
+        : "Investigar " +
+          r.miss +
+          " un. não atendidas na S51. Hipótese: " +
+          r.cause.toLowerCase() +
+          ".";
+  const list = tasks
+    .map((r) => r.hub + " • " + r.sku + " • " + r.buyer + " — " + action(r))
+    .join("\n");
+  return (
+    <>
+      <section className="brief panel">
+        <div className="dial" style={{ "--angle": rate + "%" }}>
+          <strong>{pct(rate)}</strong>
+        </div>
+        <div>
+          <span className="hud-label">Saúde do abastecimento</span>
+          <h2>
+            {healthy} de {rows.length} posições em equilíbrio
+          </h2>
+          <p>
+            Saldo suficiente até a entrega e cobertura de até 14 dias por
+            produto e hub. Critério simulado.
+          </p>
+        </div>
+        <div className="mini">
+          <span>
+            Fill rate · S51<b>{pct(s.fill)}</b>
+          </span>
+          <span>
+            Ruptura · S51<b>{pct(s.rupture)}</b>
+          </span>
+          <span>
+            DDE<b>{n(s.dde)} d</b>
+          </span>
+          <span>
+            Excesso<b>{br(s.over)}</b>
+          </span>
+        </div>
+      </section>
+      <div className="launch">
+        {[
+          [
+            "Monitoramento",
+            Activity,
+            "estoques",
+            "Serviço, estoque, previsão e compras",
+          ],
+          [
+            "Ferramentas",
+            Wrench,
+            "serra",
+            "Gráfico de serra e biblioteca de processos",
+          ],
+        ].map(([t, I, id, desc]) => (
+          <a
+            key={id}
+            href={"#" + id}
+            className="panel"
+            onClick={() => setFilters({})}
+          >
+            <I />
+            <div>
+              <h2>{t}</h2>
+              <small>{desc}</small>
+            </div>
+            <ArrowRight />
+          </a>
+        ))}
+      </div>
+      <section className="panel tasks">
+        <div className="between">
+          <h2>
+            Plano de ação <span className="badge">{tasks.length}</span>
+          </h2>
+          <div className="prefs">
+            <button
+              title="Copiar plano"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText("S&OP • S52\n" + list);
+                  setStatus("Copiado");
+                } catch {
+                  setStatus("manual");
+                }
+              }}
+            >
+              <Copy size={16} />
+              {status === "Copiado" ? status : "Copiar"}
+            </button>
+            <button
+              onClick={() => exportRows(tasks, action)}
+              title="Exportar posições do plano"
+            >
+              <Download size={16} />
+              CSV
+            </button>
+          </div>
+        </div>
+        {status === "manual" && (
+          <textarea readOnly value={list} onFocus={(e) => e.target.select()} />
+        )}
+        {tasks.map((r) => (
+          <a
+            key={r.id}
+            className="task"
+            href={r.gap || r.excess ? "#compras" : "#estoques"}
+            onClick={() => setFilters({ hub: r.hub, sku: r.sku })}
+          >
+            <span className={"pill " + (r.gap ? "warn" : "cool")}>
+              {r.gap ? "Risco de falta" : r.excess ? "Excesso" : "Ruptura S51"}
+            </span>
+            <div>
+              <b>
+                {r.sku} · {r.hub}
+              </b>
+              <small>Comprador · {r.buyer}</small>
+            </div>
+            <span>{action(r)}</span>
+            <ChevronRight size={16} />
+          </a>
+        ))}
+      </section>
+    </>
+  );
+}
+
 function App() {
+  const [dark, theme] = useState(
+    () => localStorage.getItem("hub-theme") !== "light",
+  );
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    localStorage.setItem("hub-theme", dark ? "dark" : "light");
+  }, [dark]);
   const route = () =>
     Math.max(
       0,
@@ -836,22 +977,21 @@ function App() {
           <b>HUB</b>
         </div>
         <nav>
-          {pages.map(([id, label, Icon], i) => (
-            <React.Fragment key={id}>
-              {[0, 1, 4].includes(i) && (
-                <h4>
-                  {i === 0
-                    ? "Planejamento"
-                    : i === 1
-                      ? "Monitoramento"
-                      : "Ferramentas"}
-                </h4>
-              )}
-              <a href={"#" + id} className={i === page ? "selected" : ""}>
-                <Icon size={19} />
-                {label}
-              </a>
-            </React.Fragment>
+          {[
+            ["inicio", "Início", LayoutDashboard],
+            ["estoques", "Monitoramento", Activity],
+            ["serra", "Ferramentas", Wrench],
+          ].map(([id, t, I], i) => (
+            <a
+              key={id}
+              href={"#" + id}
+              className={
+                i === (page === 0 ? 0 : page < 4 ? 1 : 2) ? "selected" : ""
+              }
+            >
+              <I size={20} />
+              {t}
+            </a>
           ))}
         </nav>
         <div className="author">
@@ -863,13 +1003,39 @@ function App() {
       </aside>
       <main>
         <header>
+          <img className="compactLogo" src={logo} alt="Praso" />
           <span>
             HUB Supply <ChevronRight size={15} />{" "}
             {page >= 4 ? "Ferramentas" : page ? "Monitoramento" : "Início"}
           </span>
-          <b>Dados fictícios</b>
+          <div className="prefs">
+            <b>Dados fictícios</b>
+            <button
+              className="theme"
+              aria-label={dark ? "Tema claro" : "Tema escuro"}
+              onClick={() => theme(!dark)}
+            >
+              {dark ? <Sun size={17} /> : <Moon size={17} />}
+              {dark ? "Claro" : "Escuro"}
+            </button>
+          </div>
         </header>
         <article>
+          {page > 0 && (
+            <div className="subtabs">
+              {pages.map(([id, t, I], i) =>
+                i > 0 && (page < 4 ? i < 4 : i >= 4) ? (
+                  <a
+                    key={id}
+                    href={"#" + id}
+                    className={page === i ? "current" : ""}
+                  >
+                    {t}
+                  </a>
+                ) : null,
+              )}
+            </div>
+          )}
           <div className="between title">
             <div>
               <div className="kicker">
@@ -881,9 +1047,11 @@ function App() {
                   "Planejamento de suprimentos"
                 )}
               </div>
-              <h1>{page === 0 ? "Abastecimento dos hubs" : pages[page][1]}</h1>
+              <h1>
+                {page === 0 ? "Planejamento de abastecimento" : pages[page][1]}
+              </h1>
             </div>
-            {page < 4 && (
+            {page > 0 && page < 4 && (
               <button
                 className="primary"
                 disabled={!rows.length}
@@ -894,7 +1062,9 @@ function App() {
               </button>
             )}
           </div>
-          {page === 4 ? (
+          {page === 0 ? (
+            <Home adjust={adjust} setFilters={setFilters} />
+          ) : page === 4 ? (
             <Saw />
           ) : page === 5 ? (
             <Suspense fallback={<p>Abrindo biblioteca…</p>}>
@@ -915,3 +1085,4 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")).render(<App />);
+import "./rack.css";
